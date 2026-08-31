@@ -4,6 +4,6 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   // GitHub Pages serveert de app onder /<repo-naam>/
-  base: '/opkuisAppWeb/',
+  base: '/OpkuisWebApp/',
   plugins: [react(), tailwindcss()],
 })
