@@ -53,6 +53,32 @@ export async function listHouseholds(): Promise<Household[]> {
     .sort(byName)
 }
 
+/**
+ * Maakt een household-document aan.
+ *
+ * Met een expliciete `id` kan je een household "adopteren" dat al users en tasks
+ * heeft maar zelf nog geen document is — dat komt voor, want de oude Flutter-app
+ * schreef enkel naar de subcollections. Zonder id wordt de naam geslugd.
+ */
+export async function createHousehold(name: string, id?: string): Promise<string> {
+  const trimmed = name.trim()
+  const hid = (id?.trim() || slug(trimmed)) || crypto.randomUUID()
+
+  const batch = writeBatch(db)
+  batch.set(householdDoc(hid), { name: trimmed }, { merge: true })
+  await batch.commit()
+  return hid
+}
+
+function slug(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
 // -------------------------------------------------------------------- lezen
 
 /** Live users van een household. Returnt de unsubscribe-functie. */
