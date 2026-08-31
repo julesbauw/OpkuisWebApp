@@ -60,3 +60,58 @@ While taken:
 ### Beveiliging
 
 Als je iets van data update moet je een wachtwoor ingeven, firebase zal checken of dit wachtwoord klopt (wachtwoord wordt dan meegegeven)
+
+
+---
+
+## Vastgestelde Firestore-structuur
+
+Uitgelezen uit de echte database (project `opkuisapp-3789e`), niet gegokt:
+
+```
+Households/{hid}                   ← let op: hoofdletter H
+  tasks/{docId} → { id, name, priority }
+  users/{docId} → { id, name, tasks: { "<taakNAAM>": aantal } }
+```
+
+- `id` staat ook als veld ín het document en is gelijk aan het document-id.
+- **`user.tasks` is gekeyd op taaknaam, niet op taak-id.** Daarom schrijven
+  `renameTask` en `deleteTask` in `src/data/householdRepo.ts` die key in álle
+  user-documenten mee. Zonder dat zou hernoemen de geschiedenis wissen.
+- `Households/main` was oorspronkelijk een *phantom document*: het bestond enkel
+  als parent van de subcollections en had geen velden. Daarom raakt
+  `acceptSchedule` het aan met `set(..., { merge: true })` en niet met `update`.
+- Bij de eerste inventarisatie: 6 taken (keuken 5, beneden 4, boven 3, buiten 2,
+  materiaalkot 1, wc 0) en 35 users.
+
+## Architectuur
+
+```
+src/domain/   pure logica, importeert GEEN Firebase → unit-testbaar
+src/data/     enige plek die Firestore aanraakt
+src/hooks/    live data + de wachtwoord-gate
+src/screens/  één bestand per scherm uit images/
+```
+
+Die scheiding is het punt: `generateSchedule` is een pure functie met een
+injecteerbare `rng`, dus het algoritme is te testen zonder emulator of netwerk.
+
+## Beveiliging
+
+Lezen mag iedereen met de link. Schrijven vereist een ingelogde sessie: bij de
+eerste schrijfactie vraagt `useWriteGate` het wachtwoord en logt in met één
+gedeeld Firebase Auth-account (`opkuis@opkuisapp.local`). Firebase bewaart het
+wachtwoord gehasht en remt brute-force zelf af.
+
+De variant "wachtwoord meesturen in de payload en in de rules vergelijken" is
+bewust *niet* gebruikt: rules valideren `request.resource.data`, dus het veld
+belandt in het document en zou met open reads publiek leesbaar zijn. Bovendien
+heeft een delete geen payload, dus verwijderen zou onbeveiligd blijven.
+
+## Commando's
+
+```
+npm run dev -- --host    # dev-server, ook bereikbaar op de gsm
+npm test                 # domeintests
+npm run build            # productie-build in dist/
+```
