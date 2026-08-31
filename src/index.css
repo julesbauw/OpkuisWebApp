@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens, afgeleid van images/UI_design_example.png: lichte blauwgrijze
+ * achtergrond, zachte kaarten, één blauw accent.
+ */
+@theme {
+  --color-surface: #f1f5f9;
+  --color-card: #e8f2f7;
+  --color-accent: #0369a1;
+  --color-accent-strong: #075985;
+  --color-chip: #a8d8ea;
+  --color-ink: #0f172a;
+  --color-ink-soft: #475569;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Voorkomt dat iOS inzoomt bij het focussen van een invoerveld. */
+input,
+button,
+select {
+  font-size: 16px;
+}
