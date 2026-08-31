@@ -9,7 +9,9 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Stepper } from '../components/ui/Stepper'
 import { Sheet } from '../components/ui/Dialog'
+import { TakHeading, TakPicker } from '../components/ui/TakPicker'
 import { ErrorNote, Loading } from '../components/ui/States'
+import { groupByTak, type Tak } from '../domain/tak'
 
 /**
  * Beheer van users en taken, zoals images/user_task_managment.png — maar dan met
@@ -49,22 +51,27 @@ export function ManageScreen() {
                 + User
               </Button>
             </div>
-            <div className="space-y-2">
-              {users.map((u) => (
-                <Card key={u.id}>
-                  <button
-                    type="button"
-                    onClick={() => setEditingUser(u)}
-                    className="flex w-full items-center justify-between gap-3 text-left"
-                  >
-                    <span className="truncate font-semibold">{u.name}</span>
-                    <span className="shrink-0 text-sm text-ink-soft">
-                      {totalDone(u)}× · aanpassen ›
-                    </span>
-                  </button>
-                </Card>
-              ))}
-            </div>
+            {groupByTak(users).map((group) => (
+              <div key={group.label}>
+                <TakHeading label={group.label} count={group.items.length} />
+                <div className="space-y-2">
+                  {group.items.map((u) => (
+                    <Card key={u.id}>
+                      <button
+                        type="button"
+                        onClick={() => setEditingUser(u)}
+                        className="flex w-full items-center justify-between gap-3 text-left"
+                      >
+                        <span className="truncate font-semibold">{u.name}</span>
+                        <span className="shrink-0 text-sm text-ink-soft">
+                          {totalDone(u)}× · aanpassen ›
+                        </span>
+                      </button>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
 
           <section>
@@ -106,9 +113,9 @@ export function ManageScreen() {
           kind={adding}
           busy={busy}
           onClose={() => setAdding(null)}
-          onAdd={async (name) => {
+          onAdd={async (name, tak) => {
             await guard(() =>
-              adding === 'user' ? repo.addUser(hid, name) : repo.addTask(hid, name, 0),
+              adding === 'user' ? repo.addUser(hid, name, tak) : repo.addTask(hid, name, 0),
             )
             setAdding(null)
           }}
@@ -125,6 +132,7 @@ export function ManageScreen() {
           onSetCount={(taskName, n) =>
             guard(() => repo.setUserTaskCount(hid, editingUser.id, taskName, n))
           }
+          onSetTak={(tak) => guard(() => repo.setUserTak(hid, editingUser.id, tak))}
           onDelete={async () => {
             await guard(() => repo.deleteUser(hid, editingUser.id))
             setEditingUser(null)
@@ -161,15 +169,17 @@ function AddSheet({
   kind: 'user' | 'task'
   busy: boolean
   onClose: () => void
-  onAdd: (name: string) => Promise<void>
+  onAdd: (name: string, tak: Tak | null) => Promise<void>
 }) {
   const [name, setName] = useState('')
+  const [tak, setTak] = useState<Tak | null>(null)
+
   return (
     <Sheet title={kind === 'user' ? 'Nieuwe user' : 'Nieuwe taak'} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (name.trim()) void onAdd(name)
+          if (name.trim()) void onAdd(name, tak)
         }}
       >
         <input
@@ -180,6 +190,14 @@ function AddSheet({
           className="mb-3 w-full rounded-xl border border-slate-300 px-4 py-3
             outline-none focus:border-accent"
         />
+        {kind === 'user' && (
+          <>
+            <label className="mb-1 block text-sm font-medium text-ink-soft">Tak</label>
+            <div className="mb-3">
+              <TakPicker value={tak} onChange={setTak} disabled={busy} />
+            </div>
+          </>
+        )}
         <div className="flex gap-2">
           <Button type="button" variant="secondary" full onClick={onClose}>
             Annuleer
@@ -200,6 +218,7 @@ function EditUserSheet({
   onClose,
   onRename,
   onSetCount,
+  onSetTak,
   onDelete,
 }: {
   user: User
@@ -208,6 +227,7 @@ function EditUserSheet({
   onClose: () => void
   onRename: (name: string) => Promise<void>
   onSetCount: (taskName: string, n: number) => Promise<void>
+  onSetTak: (tak: Tak | null) => Promise<void>
   onDelete: () => Promise<void>
 }) {
   const [name, setName] = useState(user.name)
@@ -229,6 +249,11 @@ function EditUserSheet({
         >
           Bewaar
         </Button>
+      </div>
+
+      <label className="mb-1 block text-sm font-medium text-ink-soft">Tak</label>
+      <div className="mb-4">
+        <TakPicker value={user.tak} onChange={(t) => void onSetTak(t)} disabled={busy} />
       </div>
 
       <p className="mb-1 text-sm font-medium text-ink-soft">Aantal keer gedaan</p>

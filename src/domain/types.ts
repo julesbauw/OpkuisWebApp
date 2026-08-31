@@ -1,3 +1,5 @@
+import type { Tak } from './tak'
+
 /** Een household: het document Households/{id}. */
 export type Household = {
   id: string
@@ -17,10 +19,14 @@ export type Task = {
  * `taskCounts` is in Firestore het veld `tasks` en is gekeyd op TAAKNAAM, niet op
  * taak-id. Dat is historisch zo gegroeid en blijft zo; zie renameTask in
  * data/householdRepo.ts, dat de key overal meeschrijft bij een hernoeming.
+ *
+ * `tak` is null voor users die er al stonden voor dit veld bestond; die komen in
+ * de lijsten onderaan te staan tot iemand ze een tak geeft.
  */
 export type User = {
   id: string
   name: string
+  tak: Tak | null
   taskCounts: Record<string, number>
 }
 

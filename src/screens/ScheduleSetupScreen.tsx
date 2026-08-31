@@ -8,6 +8,8 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Stepper } from '../components/ui/Stepper'
 import { ErrorNote, Loading } from '../components/ui/States'
+import { TakHeading } from '../components/ui/TakPicker'
+import { groupByTak } from '../domain/tak'
 import { useScheduleDraft } from '../hooks/useScheduleDraft'
 
 /**
@@ -40,6 +42,18 @@ export function ScheduleSetupScreen() {
       const next = new Set(prev)
       if (next.has(userId)) next.delete(userId)
       else next.add(userId)
+      return next
+    })
+  }
+
+  /** Een hele tak in één tik aan- of afvinken. */
+  function toggleMany(userIds: string[], on: boolean) {
+    setPresent((prev) => {
+      const next = new Set(prev)
+      for (const id of userIds) {
+        if (on) next.add(id)
+        else next.delete(id)
+      }
       return next
     })
   }
@@ -108,32 +122,53 @@ export function ScheduleSetupScreen() {
                 {present.size === users.length ? 'Niemand' : 'Allemaal'}
               </button>
             </div>
-            <div className="space-y-2">
-              {users.map((u) => {
-                const on = present.has(u.id)
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => toggle(u.id)}
-                    aria-pressed={on}
-                    className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left
-                      transition-colors ${on ? 'bg-chip font-semibold' : 'bg-card'}`}
-                  >
-                    <span
-                      aria-hidden
-                      className={`flex size-6 shrink-0 items-center justify-center rounded-md
-                        border-2 text-sm ${
-                          on ? 'border-accent bg-accent text-white' : 'border-slate-400'
-                        }`}
-                    >
-                      {on ? '✓' : ''}
-                    </span>
-                    <span className="truncate">{u.name}</span>
-                  </button>
-                )
-              })}
-            </div>
+            {groupByTak(users).map((group) => {
+              const ids = group.items.map((u) => u.id)
+              const allOn = ids.every((id) => present.has(id))
+              return (
+                <div key={group.label}>
+                  <TakHeading
+                    label={group.label}
+                    count={ids.filter((id) => present.has(id)).length}
+                    action={
+                      <button
+                        type="button"
+                        onClick={() => toggleMany(ids, !allOn)}
+                        className="shrink-0 text-sm font-semibold text-accent"
+                      >
+                        {allOn ? 'geen' : 'alle'}
+                      </button>
+                    }
+                  />
+                  <div className="space-y-2">
+                    {group.items.map((u) => {
+                      const on = present.has(u.id)
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => toggle(u.id)}
+                          aria-pressed={on}
+                          className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left
+                            transition-colors ${on ? 'bg-chip font-semibold' : 'bg-card'}`}
+                        >
+                          <span
+                            aria-hidden
+                            className={`flex size-6 shrink-0 items-center justify-center rounded-md
+                              border-2 text-sm ${
+                                on ? 'border-accent bg-accent text-white' : 'border-slate-400'
+                              }`}
+                          >
+                            {on ? '✓' : ''}
+                          </span>
+                          <span className="truncate">{u.name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
           </section>
 
           <section>

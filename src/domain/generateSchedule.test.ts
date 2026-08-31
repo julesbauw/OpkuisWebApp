@@ -4,12 +4,14 @@ import { moveUser } from './moveUser'
 import { scheduleToText } from './scheduleToText'
 import { seededRng } from './rng'
 import type { Task, User } from './types'
+import type { Tak } from './tak'
 
 const task = (name: string, priority: number): Task => ({ id: `t-${name}`, name, priority })
 
 const user = (name: string, counts: Record<string, number> = {}): User => ({
   id: `u-${name}`,
   name,
+  tak: null,
   taskCounts: counts,
 })
 
@@ -185,9 +187,20 @@ describe('scheduleToText', () => {
   it('schrijft één regel per taak en laat lege taken weg', () => {
     const text = scheduleToText([
       { task: task('keuken', 5), users: [user('blauwe draak')] },
-      { task: task('boven', 3), users: [user('newfoundlander'), user('bultrug')] },
+      { task: task('boven', 3), users: [user('bultrug'), user('newfoundlander')] },
       { task: task('wc', 0), users: [] },
     ])
-    expect(text).toBe('keuken: blauwe draak\nboven: newfoundlander, bultrug')
+    expect(text).toBe('keuken: blauwe draak\nboven: bultrug, newfoundlander')
+  })
+
+  it('zet de namen per tak, in de vaste tak-orde', () => {
+    const inTak = (name: string, tak: Tak): User => ({ ...user(name), tak })
+    const text = scheduleToText([
+      {
+        task: task('keuken', 5),
+        users: [inTak('senior', 'Seniors'), inTak('bever', 'Bever'), inTak('welp', 'Welpen')],
+      },
+    ])
+    expect(text).toBe('keuken: bever, welp, senior')
   })
 })

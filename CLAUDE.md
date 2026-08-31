@@ -71,7 +71,7 @@ Uitgelezen uit de echte database (project `opkuisapp-3789e`), niet gegokt:
 ```
 Households/{hid}                   ← let op: hoofdletter H
   tasks/{docId} → { id, name, priority }
-  users/{docId} → { id, name, tasks: { "<taakNAAM>": aantal } }
+  users/{docId} → { id, name, tak, tasks: { "<taakNAAM>": aantal } }
 ```
 
 - `id` staat ook als veld ín het document en is gelijk aan het document-id.
@@ -83,6 +83,16 @@ Households/{hid}                   ← let op: hoofdletter H
   `acceptSchedule` het aan met `set(..., { merge: true })` en niet met `update`.
 - Bij de eerste inventarisatie: 6 taken (keuken 5, beneden 4, boven 3, buiten 2,
   materiaalkot 1, wc 0) en 35 users.
+- `tak` is later toegevoegd en is één van `Bever, Welpen, Wolven, JVG, VG,
+  Seniors`. De 35 bestaande users hebben het veld nog niet; die lezen als `null`
+  en staan in de lijsten onderaan onder "Zonder tak" tot iemand ze een tak geeft.
+
+## Takken
+
+`src/domain/tak.ts` bevat de vaste orde (`TAKKEN`) en is de bron van waarheid:
+overal waar leiding getoond wordt — de beheerlijst, de aanwezigheidslijst, de
+namen per taak in het resultaat en de gekopieerde tekst — wordt op tak gesorteerd
+en daarbinnen op naam. De tak heeft géén invloed op het schema-algoritme.
 
 ## Architectuur
 

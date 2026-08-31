@@ -12,6 +12,7 @@ import { Screen } from '../components/ui/Screen'
 import { Button } from '../components/ui/Button'
 import { Sheet } from '../components/ui/Dialog'
 import { Empty, ErrorNote } from '../components/ui/States'
+import { compareByTak } from '../domain/tak'
 
 /**
  * Het klaargemaakte schema, zoals images/Result.png: tekstblok om te kopiëren,
@@ -127,15 +128,20 @@ function Result({ hid, draft }: { hid: string; draft: ScheduleDraft }) {
               <p className="text-sm text-ink-soft">niemand</p>
             ) : (
               <div className="flex flex-wrap gap-2">
-                {assigned.map((u) => (
+                {[...assigned].sort(compareByTak).map((u) => (
                   <button
                     key={u.id}
                     type="button"
                     onClick={() => setMoving(u)}
-                    className="rounded-full bg-white px-3 py-2 text-sm font-medium
-                      shadow-sm active:bg-slate-100"
+                    className="flex items-center gap-2 rounded-full bg-white px-3 py-2
+                      text-sm font-medium shadow-sm active:bg-slate-100"
                   >
                     {u.name}
+                    {u.tak && (
+                      <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold">
+                        {u.tak}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

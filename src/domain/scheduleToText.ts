@@ -1,3 +1,4 @@
+import { compareByTak } from './tak'
 import type { Schedule } from './types'
 
 /**
@@ -5,10 +6,15 @@ import type { Schedule } from './types'
  *
  *   keuken: blauwe draak
  *   boven: newfoundlander, bultrug
+ *
+ * Namen staan per tak, in de vaste tak-orde, net als overal in de app.
  */
 export function scheduleToText(schedule: Schedule): string {
   return schedule
     .filter((a) => a.users.length > 0)
-    .map((a) => `${a.task.name}: ${a.users.map((u) => u.name).join(', ')}`)
+    .map((a) => {
+      const namen = [...a.users].sort(compareByTak).map((u) => u.name)
+      return `${a.task.name}: ${namen.join(', ')}`
+    })
     .join('\n')
 }

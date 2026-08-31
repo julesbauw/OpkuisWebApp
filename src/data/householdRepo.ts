@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Household, Schedule, Task, User } from '../domain/types'
+import { compareByTak, isTak, type Tak } from '../domain/tak'
 import { householdDoc, householdsCol, taskDoc, tasksCol, userDoc, usersCol } from './paths'
 
 /*
@@ -25,6 +26,8 @@ function toUser(snap: QueryDocumentSnapshot<DocumentData>): User {
   return {
     id: snap.id,
     name: (data.name as string) ?? '',
+    // Onbekende of ontbrekende waarden worden null, niet geraden.
+    tak: isTak(data.tak) ? data.tak : null,
     taskCounts: (data.tasks as Record<string, number>) ?? {},
   }
 }
@@ -89,7 +92,7 @@ export function watchUsers(
 ) {
   return onSnapshot(
     usersCol(hid),
-    (snap) => onChange(snap.docs.map(toUser).sort(byName)),
+    (snap) => onChange(snap.docs.map(toUser).sort(compareByTak)),
     onError,
   )
 }
@@ -109,11 +112,22 @@ export function watchTasks(
 
 // ------------------------------------------------------------------- writes
 
-export async function addUser(hid: string, name: string): Promise<void> {
+export async function addUser(
+  hid: string,
+  name: string,
+  tak: Tak | null,
+): Promise<void> {
   const ref = userDoc(hid, crypto.randomUUID())
   const batch = writeBatch(db)
   // `id` staat ook als veld in het document, zoals de bestaande data.
-  batch.set(ref, { id: ref.id, name: name.trim(), tasks: {} })
+  batch.set(ref, { id: ref.id, name: name.trim(), tak, tasks: {} })
+  await batch.commit()
+}
+
+/** Zet of wist de tak van een user. */
+export async function setUserTak(hid: string, uid: string, tak: Tak | null): Promise<void> {
+  const batch = writeBatch(db)
+  batch.update(userDoc(hid, uid), { tak })
   await batch.commit()
 }
 
