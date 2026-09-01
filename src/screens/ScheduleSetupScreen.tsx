@@ -179,7 +179,8 @@ export function ScheduleSetupScreen() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0 truncate">{t.name}</span>
                     <Stepper
-                      label={`aantal voor ${t.name}`}
+                      editable
+                      label={t.name}
                       value={counts[t.id] ?? 0}
                       max={users.length}
                       onChange={(n) => setCounts((prev) => ({ ...prev, [t.id]: n }))}
