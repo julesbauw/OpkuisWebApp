@@ -47,7 +47,7 @@ export function HomeScreen() {
               active:brightness-95"
           >
             <span className="text-4xl" aria-hidden>
-              🧹
+              🦘
             </span>
             <span className="text-lg leading-tight">{h.name}</span>
           </Link>
